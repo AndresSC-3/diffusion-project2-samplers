@@ -1,0 +1,14 @@
+# Euler / Euler Ancestral Sampler Configuration
+
+sampler:
+  name: euler           # 选项: euler, euler-a
+  ancestral: false
+
+evaluation:
+  num_samples: 5000
+  batch_size: 64
+  steps_to_eval: [10, 20, 50, 100]
+  seed: 42
+
+ckpt: ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt
+output: results_euler.json

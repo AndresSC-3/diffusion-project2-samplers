@@ -1,0 +1,15 @@
+# DDIM Sampler Configuration
+
+sampler:
+  name: ddim
+  eta: 0.0                    # 0=确定性，1=DDPM 等价
+  timestep_strategy: linear   # 选项: linear, quadratic
+
+evaluation:
+  num_samples: 5000
+  batch_size: 64
+  steps_to_eval: [10, 20, 50, 100, 250]
+  seed: 42
+
+ckpt: ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt
+output: results_ddim.json

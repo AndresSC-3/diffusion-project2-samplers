@@ -1,0 +1,15 @@
+# DPM-Solver-2 Sampler Configuration
+
+sampler:
+  name: dpm-solver
+  order: 2
+
+evaluation:
+  num_samples: 5000
+  batch_size: 64
+  # Note: DPM-Solver 每步 NFE=2，所以 steps=25 ≈ DDIM 50 步
+  steps_to_eval: [5, 10, 25, 50]
+  seed: 42
+
+ckpt: ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt
+output: results_dpm_solver.json
