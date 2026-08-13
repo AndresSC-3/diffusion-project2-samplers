@@ -151,7 +151,7 @@ python visualize_trajectories.py \
 parent/
 ├── diffusion-ddpm-<你的用户名>/       ← 你的 Project 1 作业仓库
 │   └── runs/exp_cifar10/ckpt/final.pt
-└── diffusion-samplers-<你的用户名>/   ← 本仓库
+└── diffusion-samplers-<你的用户名>/   ← 本仓库（实际名字以 Classroom 生成的为准）
 ```
 
 `project1_path.py` 会按以下顺序自动定位 Project 1 代码目录：
@@ -159,7 +159,7 @@ parent/
 1. 命令行参数 `--project1_path /abs/path/to/project1`
 2. 环境变量 `PROJECT1_PATH`
 3. 同级目录 `../diffusion-project1-ddpm`、`../project1_ddpm`、`./project1_ddpm`
-4. 同级目录下形如 `diffusion-ddpm-*` 的作业仓库
+4. 同级目录下形如 `diffusion-ddpm-*` / `project1-ddpm-*` 的作业仓库
 
 所以正常情况下什么都不用配就能跑；放在别处时用：
 

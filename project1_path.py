@@ -60,11 +60,12 @@ def find_project1(explicit: str = None) -> Path:
         if _is_project1(p):
             return p
 
-    # 兼容 GitHub Classroom 的仓库命名（diffusion-ddpm-<username>）
-    for p in sorted(_REPO_ROOT.parent.glob('diffusion-ddpm-*')):
-        tried.append(str(p))
-        if _is_project1(p):
-            return p
+    # 兼容 GitHub Classroom 的仓库命名（diffusion-ddpm-<username> 等）
+    for pattern in ['diffusion-ddpm-*', 'project1-ddpm-*', 'diffusion-project1-*']:
+        for p in sorted(_REPO_ROOT.parent.glob(pattern)):
+            tried.append(str(p))
+            if _is_project1(p):
+                return p
 
     raise FileNotFoundError(
         "找不到 Project 1 的代码目录。\n"
