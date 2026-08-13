@@ -21,7 +21,9 @@ class BaseSampler(ABC):
         Args:
             model: 训好的 noise prediction model，
                    forward signature: model(x_t, t) -> eps_pred
-            schedule: DDPMSchedule 实例（含 betas, alphas_cumprod 等）
+            schedule: Project 1 的 DDPMSchedule 实例。本模块用到的 buffer 名：
+                      T, betas, alphas, alphas_cumprod, alphas_cumprod_prev,
+                      sqrt_alpha_bar, sqrt_one_minus_alpha_bar, posterior_variance
             device: 计算设备
         """
         self.model = model
@@ -112,15 +114,20 @@ def extract_schedule_values(schedule, t: int):
     """
     从 schedule 中提取时间步 t 的相关值（标量形式）。
 
+    注意：属性名与 Project 1 的 `DDPMSchedule` 保持一致
+    （`sqrt_alpha_bar` / `sqrt_one_minus_alpha_bar`，不是 diffusers 的
+     `sqrt_alphas_cumprod` 写法）。
+
     Returns:
-        dict with keys: 'beta', 'alpha', 'alpha_bar', 'sigma_tilde', ...
+        dict with keys: 'beta', 'alpha', 'alpha_bar', ...
     """
     return {
         'beta': schedule.betas[t].item(),
         'alpha': schedule.alphas[t].item(),
         'alpha_bar': schedule.alphas_cumprod[t].item(),
-        'sqrt_alpha_bar': schedule.sqrt_alphas_cumprod[t].item(),
-        'sqrt_one_minus_alpha_bar': schedule.sqrt_one_minus_alphas_cumprod[t].item(),
+        'sqrt_alpha_bar': schedule.sqrt_alpha_bar[t].item(),
+        'sqrt_one_minus_alpha_bar': schedule.sqrt_one_minus_alpha_bar[t].item(),
+        'posterior_variance': schedule.posterior_variance[t].item(),
     }
 
 

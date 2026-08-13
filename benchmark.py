@@ -6,7 +6,7 @@ Benchmark: FID vs NFE 评估
 用法：
     # 评估 DDIM
     python benchmark.py --sampler ddim --steps 10 20 50 100 \
-        --ckpt ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt
+        --ckpt ../diffusion-project1-ddpm/runs/exp_cifar10_baseline/ckpt/final.pt
 
     # 同时评估多个 sampler
     python benchmark.py --sampler ddim dpm-solver --steps 10 20 50

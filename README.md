@@ -12,8 +12,19 @@
 git clone https://github.com/Qi-StarterTrain/diffusion-models-starter-materials.git
 ```
 
-本项目用到：`slides/L07_ddim_fast_sampling.md`、`derivations/derive_05_ddim.md`，
-以及 `paper_notes/` 下的 `04_DDIM_Song2020.md`、`08_DPMSolver_Lu2022.md`。
+本项目用到：
+
+| 教材库文件 | 用途 |
+|-----------|------|
+| `slides/L07_ddim_fast_sampling.md` | 主线讲义。§3 = DDIM 更新公式（任务 A）、§5 = DPM-Solver（任务 D）、§8 = 工程要点、§9 = Inversion（任务 E） |
+| `derivations/derive_05_ddim.md` | 非马尔可夫完整推导。§2.3 后验公式、§3 与 DDPM 的关系、§5.1 跳步公式 |
+| `notebooks/nb05_ddim_vs_ddpm.ipynb` | 2D 玩具版的 DDIM vs DDPM 对比——先在这里跑通再上 CIFAR-10 会省很多调试时间 |
+| `paper_notes/04_DDIM_Song2020.md` | DDIM 论文导读 |
+| `paper_notes/08_DPMSolver_Lu2022.md` | DPM-Solver 论文导读 |
+| `supplementary/ode-sde-numerical-methods.md` | 卡在"为什么高阶求解器更准"时看 |
+
+> L07 §11 的课后任务里写的 `ddim_sampler.py`，就是本仓库的 `samplers/ddim.py`；
+> 讲义按"单文件"描述，本仓库按 `BaseSampler` 接口拆成了 `samplers/` 包。
 
 ---
 
@@ -44,6 +55,7 @@ git clone https://github.com/Qi-StarterTrain/diffusion-models-starter-materials.
 ├── benchmark.py                 ← FID-NFE 评估脚本（已提供）
 ├── visualize_trajectories.py    ← 轨迹可视化（已提供）
 ├── project1_path.py             ← 定位 Project 1 代码（已提供，见下方"数据流约定"）
+├── check_compat.py              ← 兼容性自检（已提供，动手前先跑一遍）
 ├── experiment_log_template.md   ← 实验日志模板
 └── configs/
     ├── ddim.yaml
@@ -81,7 +93,7 @@ python -m samplers.ddim
 
 ```bash
 python benchmark.py \
-    --ckpt ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt \
+    --ckpt ../diffusion-project1-ddpm/runs/exp_cifar10_baseline/ckpt/final.pt \
     --sampler ddim --steps 10 20 50 100 250 \
     --num_samples 5000 --output runs/benchmark_ddim.json
 ```
@@ -99,7 +111,7 @@ python benchmark.py \
 
 ```bash
 python visualize_trajectories.py \
-    --ckpt ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt \
+    --ckpt ../diffusion-project1-ddpm/runs/exp_cifar10_baseline/ckpt/final.pt \
     --samplers ddpm ddim --steps 50 \
     --output runs/trajectory_compare.png
 ```
@@ -130,6 +142,22 @@ python visualize_trajectories.py \
 
 ---
 
+## 自查问题（在报告中回答前 4 道）
+
+前 3 道来自 L07 §11 课后思考题，第 4-5 道来自 derive_05 §10：
+
+1. **确定性**：DDIM 为什么是"确定性"的？给定相同 $x_T$，输出是否一定相同？
+   （提示：先想清楚 `eta=0` 时公式里还有没有 `randn`，再想 GPU 上的非确定性算子）
+2. **时间步**：如果用 DDIM 100 步推理一个**用 cosine schedule 训练**的模型，
+   时间步该怎么选？和 linear schedule 下的选法一样吗？为什么？
+3. **插值**：为什么 $\sigma_t$ 在 DDIM（$\eta=0$）和 DDPM（$\eta=1$）之间插值，
+   会得到不同的生成质量？小步数下哪一端更好，为什么？
+4. **退化**：证明 $\sigma_t^2 = \tilde\beta_t$ 时 DDIM 更新式退化为 DDPM 的 $\tilde\mu_t$。
+5. **误差来源**（做了任务 E 再答）：DDIM Inversion 的重构误差来自哪里？
+   为什么步数越多误差不一定越小？
+
+---
+
 ## 评分细则
 
 | 项 | 权重 | 评分要点 |
@@ -150,7 +178,7 @@ python visualize_trajectories.py \
 ```
 parent/
 ├── diffusion-ddpm-<你的用户名>/       ← 你的 Project 1 作业仓库
-│   └── runs/exp_cifar10/ckpt/final.pt
+│   └── runs/exp_cifar10_baseline/ckpt/final.pt
 └── diffusion-samplers-<你的用户名>/   ← 本仓库（实际名字以 Classroom 生成的为准）
 ```
 
@@ -169,14 +197,22 @@ export PROJECT1_PATH=/abs/path/to/your/project1
 python benchmark.py --project1_path /abs/path/to/your/project1 --ckpt ...
 ```
 
-自查是否配好：
+**动手写 TODO 之前，先跑一遍兼容性自检**：
 
 ```bash
-python project1_path.py    # 打印找到的 Project 1 目录
+python check_compat.py
 ```
 
-> ⚠️ Project 1 的 `schedule.py` 里 TODO 未填完时，这里会直接报 `NotImplementedError`。
+它会依次确认：能否找到 Project 1、Project 1 的 `schedule.py` 是否已实现、
+`DDPMSchedule` 是否提供本仓库用到的全部 buffer、参考实现（DDPM / Euler）能否跑通。
+DDIM / DPM-Solver 显示 `⏳ TODO 未完成` 是预期的——那正是你要写的部分。
+
+> ⚠️ Project 1 的 `schedule.py` 里 TODO 未填完时会直接报 `NotImplementedError`。
 > 先确保 Project 1 能正常采样，再开始 Project 2。
+>
+> ⚠️ 本仓库沿用 Project 1 的 buffer 命名：`sqrt_alpha_bar` / `sqrt_one_minus_alpha_bar`，
+> **不是** `diffusers` 风格的 `sqrt_alphas_cumprod`。抄 diffusers 代码时注意换名，
+> 否则会报 `AttributeError`。改过 Project 1 的 `schedule.py` 时 `check_compat.py` 会告诉你缺哪个。
 
 ---
 
@@ -230,7 +266,8 @@ pip install torchmetrics[image] matplotlib pyyaml
 1. 任务 A 的 DDIM 公式推导（手写扫描或 LaTeX，1 页）
 2. 任务 B 的 Pareto 曲线 + 分析（1-2 页）
 3. 任务 C 的轨迹对比图 + 观察（1 页）
-4. 任务 D/E（如完成）
+4. 上面"自查问题"的前 4 道
+5. 任务 D/E（如完成）
 
 > 大文件（checkpoint 等）请用 Git LFS，或者干脆不提交——本项目复用 Project 1 的权重，
 > 助教只看采样结果和分析。
@@ -267,19 +304,25 @@ print(f"after step 1: x.range = [{x.min():.2f}, {x.max():.2f}]")
 
 **最常见原因**：时间步选择错误。
 
-确保你的时间步是**严格递减**的整数序列，且最后一步是 0（不是 1）。
+确保你的时间步是**严格递减**的整数序列。本仓库的约定（见 `base.py`）是：
 
-```python
-# linear sampling for S=50, T=1000
-timesteps = list(range(0, 1000, 20))  # [0, 20, 40, ..., 980]
-timesteps = timesteps[::-1]            # [980, 960, ..., 0]
-```
+- `get_timesteps(S)` 返回 $S$ 个递减时间步，例如 `linear_timesteps(50, 1000)` → `[999, 979, ..., 19]`
+- `BaseSampler.sample` 在末尾补一个 **`t_prev = -1`** 的哨兵，`step()` 收到 `t_prev < 0`
+  时直接返回 $\hat x_0$——最后一步的"落地"由这里完成，所以序列本身**不需要**以 0 结尾
+
+如果你自己写 `get_timesteps`，只要保证严格递减、长度为 $S$ 即可；
+真正容易错的是把序列写成递增，或者忘了 `t_prev < 0` 的分支。
 
 ### Bug 3: DPM-Solver 数值发散
 
 DPM-Solver 在大步长下数值要求更高。建议：
 - 用 fp32（不要 fp16）
-- 把 $\hat x_0$ clip 到 $[-3, 3]$
+- 把 $\hat x_0$ clip 一下再往下算
+
+> **关于 clip 范围**：本仓库的参考实现（`euler.py`、`dpm_solver.py`）统一用 $[-1, 1]$，
+> 与训练数据的归一化范围一致，建议你的 DDIM 也保持一致。
+> L07 §8.1 给的是更宽松的 $[-3, 3]$——两者都能用，$[-1,1]$ 在小步数下通常 FID 略好，
+> 但**别在同一次 Pareto 对比里混用两种设置**，否则曲线不可比。
 
 ---
 

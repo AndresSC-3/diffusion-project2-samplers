@@ -11,5 +11,5 @@ evaluation:
   steps_to_eval: [10, 20, 50, 100, 250]
   seed: 42
 
-ckpt: ../diffusion-project1-ddpm/runs/exp_cifar10/ckpt/final.pt
+ckpt: ../diffusion-project1-ddpm/runs/exp_cifar10_baseline/ckpt/final.pt
 output: results_ddim.json

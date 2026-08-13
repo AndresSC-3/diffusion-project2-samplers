@@ -34,7 +34,7 @@ class DDPMSampler(BaseSampler):
         s = self.schedule
         beta_t = s.betas[t]
         alpha_t = s.alphas[t]
-        sqrt_one_minus_alpha_bar = s.sqrt_one_minus_alphas_cumprod[t]
+        sqrt_one_minus_alpha_bar = s.sqrt_one_minus_alpha_bar[t]
 
         # 均值
         mean = (x_t - beta_t / sqrt_one_minus_alpha_bar * eps_pred) / torch.sqrt(alpha_t)
