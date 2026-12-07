@@ -47,36 +47,19 @@ class DDIMSampler(BaseSampler):
     def step(self, x_t, eps_pred, t, t_prev):
         """
         DDIM 单步更新。
-
-        ========================================
-        TODO 9: 实现 x̂_0 估计
-        ========================================
-        提示：
-        - x̂_0 = (x_t - √(1-α̅_t) · ε) / √α̅_t
-        - 从 self.schedule 取 alphas_cumprod[t]
-        - 注意数值稳定（避免 α̅_t 接近 0 时直接除）
-        - 建议把 x̂_0 clip 到 [-1, 1]（如果训练数据归一化到 [-1, 1]）
-
-        ========================================
-        TODO 10: 实现 DDIM 更新
-        ========================================
-        提示：
-        - 需要 α̅_{t_prev}；当 t_prev = -1 时，α̅_{t_prev} 定义为 1.0
-        - σ_t² = η² · β̃_t = η² · (1-α̅_{t-1})/(1-α̅_t) · β_t
-        - 更新公式：
-            dir_xt = √(1-α̅_{t-1}-σ_t²) · ε_θ
-            x_{t-1} = √α̅_{t-1} · x̂_0 + dir_xt + σ_t · z   (z ~ N(0, I) if eta > 0)
-        - 当 t_prev = -1 时返回 x̂_0（最后一步直接给重构）
         """
         s = self.schedule
         alpha_bar_t = s.alphas_cumprod[t]
 
         # ─────────────── TODO 9 ───────────────
         # 计算 x̂_0
-        # x_hat_0 = ...
-        # 提示：用 torch.sqrt(alpha_bar_t) 和 torch.sqrt(1 - alpha_bar_t)
-        # 建议加上 clip：x_hat_0 = x_hat_0.clamp(-1, 1)
-        raise NotImplementedError("TODO 9: 实现 x̂_0 估计")
+        sqrt_alpha_bar_t = torch.sqrt(alpha_bar_t)
+        sqrt_one_minus_alpha_bar_t = torch.sqrt(1.0 - alpha_bar_t)
+        
+        x_hat_0 = (x_t - sqrt_one_minus_alpha_bar_t * eps_pred) / sqrt_alpha_bar_t
+        
+        # 建议的 clip，防止发散
+        x_hat_0 = x_hat_0.clamp(-1, 1)
         # ─────────────────────────────────────
 
         # 处理边界 t_prev = -1（最后一步）
@@ -87,21 +70,20 @@ class DDIMSampler(BaseSampler):
 
         # ─────────────── TODO 10 ───────────────
         # 1. 计算 σ_t（根据 eta）
-        #    β_tilde = (1 - alpha_bar_t_prev) / (1 - alpha_bar_t) * (1 - alpha_bar_t / alpha_bar_t_prev_safe)
-        #    或更简单的形式：σ²_t = η² · (1 - α̅_{t-1})/(1-α̅_t) · (1 - α̅_t/α̅_{t-1})
-        # sigma_t = ...
+        # 公式: σ_t² = η² · (1-α̅_{t-1})/(1-α̅_t) · (1 - α̅_t/α̅_{t-1})
+        variance = (1.0 - alpha_bar_t_prev) / (1.0 - alpha_bar_t)
+        variance = variance * (1.0 - alpha_bar_t / alpha_bar_t_prev)
+        sigma_t = self.eta * torch.sqrt(variance)
 
         # 2. 计算方向项 dir_xt
-        # dir_xt = ...
-        # 提示：dir_xt = sqrt(1 - alpha_bar_t_prev - sigma_t^2) * eps_pred
-        # 注意：当 sigma_t = 0 时，dir_xt = sqrt(1 - alpha_bar_t_prev) * eps_pred
+        # dir_xt = sqrt(1 - alpha_bar_t_prev - sigma_t^2) * eps_pred
+        dir_xt = torch.sqrt(1.0 - alpha_bar_t_prev - sigma_t**2) * eps_pred
 
         # 3. 计算 x_{t-1}
-        # noise = torch.randn_like(x_t) if self.eta > 0 else 0
-        # x_prev = sqrt(alpha_bar_t_prev) * x_hat_0 + dir_xt + sigma_t * noise
+        noise = torch.randn_like(x_t) if self.eta > 0 else 0
+        x_prev = torch.sqrt(alpha_bar_t_prev) * x_hat_0 + dir_xt + sigma_t * noise
 
-        # return x_prev
-        raise NotImplementedError("TODO 10: 实现 DDIM 更新公式")
+        return x_prev
         # ──────────────────────────────────────
 
     @property
